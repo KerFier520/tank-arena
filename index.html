@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0a0c12" />
+<meta name="description" content="坦克动荡网页版 — 迷宫反弹炮弹对战，支持单人挑战 AI、本地 2-4 人对战与远程联机。" />
+<title>坦克动荡 · Tank Arena</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1017'/%3E%3Crect x='14' y='26' width='36' height='22' rx='5' fill='%23ff5470'/%3E%3Ccircle cx='32' cy='37' r='8' fill='%23ffb3c0'/%3E%3Crect x='30' y='10' width='5' height='20' rx='2' fill='%23ff5470'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="css/main.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== GAME LAYER ===================== -->
+  <main id="stage" aria-label="游戏战场">
+    <canvas id="game" role="img" aria-label="坦克动荡游戏画面"></canvas>
+
+    <!-- in-game HUD -->
+    <div id="hud" class="hud" hidden>
+      <div class="hud-score" id="hudScore"></div>
+      <div class="hud-center">
+        <div class="hud-round" id="hudRound"></div>
+        <div class="hud-timer" id="hudTimer"></div>
+      </div>
+      <div class="hud-right">
+        <button class="icon-btn" id="btnPause" title="暂停 (Esc)" aria-label="暂停">❚❚</button>
+        <button class="icon-btn" id="btnMute" title="静音 (N)" aria-label="静音">🔊</button>
+        <button class="icon-btn" id="btnFull" title="全屏" aria-label="全屏">⛶</button>
+      </div>
+      <div class="killfeed" id="killFeed"></div>
+      <div class="hud-weapon" id="hudWeapon"></div>
+    </div>
+
+    <!-- countdown / banner -->
+    <div id="banner" class="banner" hidden>
+      <div class="banner-main"></div>
+      <div class="banner-sub"></div>
+    </div>
+
+    <!-- pause overlay -->
+    <div id="pauseOverlay" class="overlay" hidden>
+      <div class="panel">
+        <h2>暂停中</h2>
+        <p class="muted">按 Esc 或点击继续</p>
+        <div class="row">
+          <button class="btn primary" data-act="resume">继续战斗</button>
+          <button class="btn" data-act="restart">重开本局</button>
+          <button class="btn ghost" data-act="quit">返回主菜单</button>
+        </div>
+        <div class="kv" id="pauseInfo"></div>
+      </div>
+    </div>
+
+    <!-- result overlay -->
+    <div id="resultOverlay" class="overlay" hidden>
+      <div class="panel wide">
+        <div class="crown">🏆</div>
+        <h2 id="resultTitle">胜利</h2>
+        <div class="result-table" id="resultTable"></div>
+        <div class="row">
+          <button class="btn primary" data-act="again">再来一局</button>
+          <button class="btn" data-act="quit">返回主菜单</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== MENU ===================== -->
+  <section id="menu" class="menu">
+    <div class="menu-bg" aria-hidden="true">
+      <div class="grid-lines"></div>
+      <div class="scan"></div>
+    </div>
+
+    <header class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 120 120" width="86" height="86" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffb545"/>
+              <stop offset="1" stop-color="#ff5470"/>
+            </linearGradient>
+          </defs>
+          <rect x="16" y="46" width="88" height="52" rx="12" fill="url(#lg)" opacity="0.95"/>
+          <rect x="28" y="58" width="26" height="28" rx="4" fill="#0d1017" opacity="0.55"/>
+          <rect x="66" y="58" width="26" height="28" rx="4" fill="#0d1017" opacity="0.55"/>
+          <circle cx="60" cy="72" r="15" fill="#0d1017" opacity="0.8"/>
+          <circle cx="60" cy="72" r="8" fill="#ffd9a0"/>
+          <rect x="55" y="18" width="10" height="34" rx="4" fill="#ffe9b8"/>
+          <rect x="50" y="12" width="20" height="9" rx="3" fill="#ffb545"/>
+        </svg>
+      </div>
+      <div class="titles">
+        <h1>坦克动荡 <span class="en">TANK ARENA</span></h1>
+        <p class="tag">反弹炮弹 · 一炮致命 · 每回合新迷宫</p>
+      </div>
+      <div class="version" id="versionTag">v1.0</div>
+    </header>
+
+    <div class="menu-body">
+      <!-- mode list -->
+      <nav class="modes" id="modeList" aria-label="游戏模式">
+        <button class="mode-card" data-mode="solo">
+          <span class="mode-ico">◎</span>
+          <span class="mode-text">
+            <strong>单人挑战</strong>
+            <em>对抗 1–3 个电脑对手，四档难度</em>
+          </span>
+          <span class="mode-key">1</span>
+        </button>
+        <button class="mode-card" data-mode="local">
+          <span class="mode-ico">⚔</span>
+          <span class="mode-text">
+            <strong>本地对战</strong>
+            <em>同一键盘 2–4 人同屏混战</em>
+          </span>
+          <span class="mode-key">2</span>
+        </button>
+        <button class="mode-card" data-mode="online">
+          <span class="mode-ico">🌐</span>
+          <span class="mode-text">
+            <strong>远程联机</strong>
+            <em>房间码邀请，2–4 人跨设备对战</em>
+          </span>
+          <span class="mode-key">3</span>
+        </button>
+        <button class="mode-card" data-mode="howto">
+          <span class="mode-ico">?</span>
+          <span class="mode-text">
+            <strong>操作说明</strong>
+            <em>按键、道具与规则速查</em>
+          </span>
+          <span class="mode-key">4</span>
+        </button>
+      </nav>
+
+      <!-- setup pane -->
+      <section class="setup" id="setupPane" hidden>
+        <div class="setup-head">
+          <button class="back" id="setupBack" aria-label="返回">←</button>
+          <h2 id="setupTitle">对战设置</h2>
+        </div>
+
+        <div class="setup-scroll">
+          <div class="field">
+            <label>玩家数量</label>
+            <div class="seg" id="playerCount">
+              <button data-n="2" class="on">2</button>
+              <button data-n="3">3</button>
+              <button data-n="4">4</button>
+            </div>
+          </div>
+
+          <div class="field" id="difficultyField">
+            <label>电脑难度</label>
+            <div class="seg" id="difficulty">
+              <button data-d="easy">新兵</button>
+              <button data-d="normal" class="on">老兵</button>
+              <button data-d="hard">精锐</button>
+              <button data-d="insane">疯狂</button>
+            </div>
+          </div>
+
+          <div class="field" id="seatsField">
+            <label>席位分配</label>
+            <div class="seats" id="seats"></div>
+          </div>
+
+          <div class="field">
+            <label>获胜分数</label>
+            <div class="seg" id="targetScore">
+              <button data-s="3">3</button>
+              <button data-s="5" class="on">5</button>
+              <button data-s="8">8</button>
+              <button data-s="10">10</button>
+              <button data-s="15">15</button>
+              <button data-s="0">无尽</button>
+            </div>
+          </div>
+
+          <div class="field toggles">
+            <label class="switch">
+              <input type="checkbox" id="optPickups" checked />
+              <span>随机道具刷新</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="optSound" checked />
+              <span>音效与音乐</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="optShake" checked />
+              <span>屏幕震动</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="optMouse" />
+              <span>鼠标操控（移动瞄准 / 左键开火）</span>
+            </label>
+          </div>
+
+          <p class="hint" id="setupHint"></p>
+        </div>
+
+        <div class="setup-foot">
+          <button class="btn primary big" id="btnStart">开始战斗</button>
+        </div>
+      </section>
+
+      <!-- how to play -->
+      <section class="setup" id="howtoPane" hidden>
+        <div class="setup-head">
+          <button class="back" id="howtoBack" aria-label="返回">←</button>
+          <h2>操作与规则</h2>
+        </div>
+        <div class="setup-scroll howto">
+          <h3>操作</h3>
+          <div class="keytable">
+            <div><span class="k">W A S D</span><span>P1 移动 / 转向</span></div>
+            <div><span class="k">F</span><span>P1 开火</span></div>
+            <div><span class="k">↑ ← ↓ →</span><span>P2 移动</span></div>
+            <div><span class="k">M</span><span>P2 开火</span></div>
+            <div><span class="k">Y G H J</span><span>P3 移动</span></div>
+            <div><span class="k">T</span><span>P3 开火</span></div>
+            <div><span class="k">小键盘 8456</span><span>P4 移动</span></div>
+            <div><span class="k">小键盘 0</span><span>P4 开火</span></div>
+            <div><span class="k">Esc / P</span><span>暂停</span></div>
+            <div><span class="k">N</span><span>静音</span></div>
+            <div><span class="k">鼠标</span><span>移动瞄准 · 左键开火（需在设置开启）</span></div>
+          </div>
+          <p class="hint">手机端：左半屏拖动前进与转向，右半屏按住拖动瞄准并持续开火。双人触屏时屏幕左右各一套摇杆。</p>
+
+          <h3>规则</h3>
+          <ul class="rules">
+            <li>炮弹会在墙壁上镜面反弹，<b>自己的反弹弹也能打死自己</b>。</li>
+            <li>默认炮弹最多同时存在 5 发，装填有冷却。</li>
+            <li>被击中即淘汰，存活到最后得 1 分，先到目标分数获胜。</li>
+            <li>每回合随机生成新迷宫与出生点。</li>
+            <li>地图会定时刷新武器箱，开车碾过去即可拾取。</li>
+          </ul>
+
+          <h3>道具</h3>
+          <div class="items" id="itemList"></div>
+        </div>
+      </section>
+
+      <!-- online -->
+      <section class="setup" id="onlinePane" hidden>
+        <div class="setup-head">
+          <button class="back" id="onlineBack" aria-label="返回">←</button>
+          <h2>远程联机</h2>
+        </div>
+        <div class="setup-scroll">
+          <div class="field">
+            <label>服务器地址</label>
+            <div class="row">
+              <input id="serverAddr" class="text-input" placeholder="留空 = 自动检测" />
+              <button class="btn" id="btnTestServer">测试</button>
+            </div>
+            <p class="hint small">
+              用自建服务器（<code>node server/server.mjs</code>）时填它的地址，例如
+              <code>192.168.1.5:8080</code>。页面本身就由该服务器打开时留空即可自动识别。
+              填不上就会退回点对点模式。
+            </p>
+          </div>
+
+          <div class="field">
+            <label>创建房间</label>
+            <div class="row">
+              <input id="hostName" class="text-input" maxlength="12" placeholder="你的昵称" />
+              <button class="btn primary" id="btnHost">创建房间</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>加入房间</label>
+            <div class="row">
+              <input id="joinCode" class="text-input code" maxlength="6" placeholder="房间码" autocapitalize="characters" />
+              <button class="btn" id="btnJoin">加入</button>
+            </div>
+          </div>
+
+          <div class="net-status" id="netStatus">未连接</div>
+
+          <div class="lobby" id="lobby" hidden>
+            <div class="lobby-head">
+              <span>房间码</span>
+              <strong id="roomCode">------</strong>
+              <button class="mini" id="btnCopyCode">复制</button>
+              <button class="mini" id="btnShareCode" hidden>分享</button>
+            </div>
+            <ul class="lobby-list" id="lobbyList"></ul>
+            <div class="row">
+              <button class="btn primary" id="btnLobbyStart" disabled>开始对战</button>
+              <button class="btn ghost" id="btnLobbyLeave">离开房间</button>
+            </div>
+            <p class="hint">房主开始后，所有人会同步载入同一张迷宫。空位可补电脑。</p>
+          </div>
+
+          <div class="field">
+            <label>连接方式</label>
+            <p class="hint small" id="transportHint">
+              <b>中继服务器</b>（推荐）：在一台电脑上跑 <code>node server/server.mjs</code>，
+              所有人打开它显示的局域网地址即可，不依赖打洞，手机也能连。<br />
+              <b>点对点</b>：无服务器时自动使用 WebRTC，需要 HTTPS 页面且 NAT 允许打洞。
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="menu-foot">
+      <span>键盘 / 手柄 / 触屏</span>
+      <span class="dot">·</span>
+      <span>纯前端，无后端</span>
+      <span class="dot">·</span>
+      <span>MIT License</span>
+    </footer>
+  </section>
+
+  <!-- toast -->
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<!-- PeerJS for online rooms; loaded lazily so single-player never waits on it -->
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer
+        onerror="window.__peerLoadFailed=true"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "tank-arena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "坦克动荡网页重制版：迷宫反弹炮弹对战，支持单人 AI、本地 2-4 人同屏与 WebRTC 远程联机",
+  "type": "module",
+  "scripts": {
+    "serve": "node server/server.mjs",
+    "serve:port": "node server/server.mjs --port 9000",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "start": "node server/server.mjs"
+  },
+  "keywords": [
+    "game",
+    "canvas",
+    "tank-trouble",
+    "webrtc",
+    "html5"
+  ],
+  "license": "MIT"
+}
